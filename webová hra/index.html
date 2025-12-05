@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RGB Hex Master - Leaderboard Edition</title>
+    <style>
+        /* Import pixelového fontu */
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Segoe UI', monospace;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            background-color: #111;
+            transition: background-color 0.5s ease;
+        }
+
+        /* --- OBECNÉ PIXEL STYLY --- */
+        .pixel-font {
+            font-family: 'Press Start 2P', cursive;
+            text-transform: uppercase;
+        }
+
+        /* Tlačítka */
+        .pixel-btn {
+            font-family: 'Press Start 2P', cursive;
+            font-size: 16px;
+            padding: 15px 30px;
+            background: #2ecc71;
+            border: 4px solid #27ae60;
+            color: white;
+            cursor: pointer;
+            box-shadow: 0 6px #1e8449;
+            transition: all 0.1s;
+            text-decoration: none;
+            display: inline-block;
+            margin: 10px;
+        }
+        .pixel-btn:hover { top: 2px; box-shadow: 0 4px #1e8449; transform: translateY(2px); }
+        .pixel-btn:active { top: 6px; box-shadow: 0 0 #1e8449; transform: translateY(6px); }
+
+        .btn-blue {
+            background: #3498db;
+            border-color: #2980b9;
+            box-shadow: 0 6px #1a5276;
+        }
+        .btn-blue:hover { box-shadow: 0 4px #1a5276; }
+        .btn-blue:active { box-shadow: 0 0 #1a5276; }
+
+        .btn-red {
+            background: #e74c3c;
+            border-color: #c0392b;
+            box-shadow: 0 6px #922b21;
+        }
+        .btn-red:hover { box-shadow: 0 4px #922b21; }
+        .btn-red:active { box-shadow: 0 0 #922b21; }
+
+        /* --- ÚVODNÍ OBRAZOVKA --- */
+        #intro-screen {
+            position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            background: #111;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            z-index: 30; color: white;
+        }
+        .game-title {
+            font-size: 40px; color: #e74c3c;
+            text-shadow: 4px 4px #000, 6px 6px #333;
+            margin-bottom: 20px; text-align: center; line-height: 1.4;
+        }
+        .game-subtitle {
+            font-size: 14px; color: #3498db; margin-bottom: 40px; letter-spacing: 2px;
+        }
+
+        /* --- LEADERBOARD (TABULKA) --- */
+        #leaderboard-screen {
+            display: none;
+            position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(10, 10, 10, 0.98);
+            z-index: 40;
+            flex-direction: column; align-items: center; justify-content: center;
+            color: white;
+        }
+
+        .leaderboard-container {
+            width: 90%; max-width: 600px;
+            background: #222;
+            border: 4px solid #fff;
+            padding: 20px;
+            box-shadow: 10px 10px 0 #000;
+        }
+
+        table.retro-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            margin-bottom: 20px;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 12px;
+        }
+
+        .retro-table th {
+            color: #f1c40f;
+            text-align: left;
+            padding: 15px 10px;
+            border-bottom: 4px dashed #555;
+        }
+        
+        .retro-table td {
+            padding: 12px 10px;
+            color: #ccc;
+            border-bottom: 1px solid #333;
+        }
+        
+        .retro-table tr:nth-child(1) td { color: #e74c3c; } /* 1. místo červeně */
+        .retro-table tr:nth-child(2) td { color: #e67e22; } /* 2. místo oranžově */
+        .retro-table tr:nth-child(3) td { color: #f1c40f; } /* 3. místo žlutě */
+
+        /* --- HERNÍ UI --- */
+        #game-container { display: none; height: 100%; flex-direction: column; }
+        
+        @keyframes damage-flash {
+            0% { box-shadow: inset 0 0 0 0 red; }
+            50% { box-shadow: inset 0 0 100px 50px rgba(255, 0, 0, 0.6); }
+            100% { box-shadow: inset 0 0 0 0 red; }
+        }
+        .damage-effect { animation: damage-flash 0.4s ease-out; }
+
+        #top-bar {
+            background: rgba(0, 0, 0, 0.9); color: white; padding: 15px 20px;
+            display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; align-items: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5); z-index: 10;
+        }
+        .info-box { display: flex; flex-direction: column; align-items: center; }
+        .label { font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; }
+        .value { font-size: 20px; font-weight: bold; }
+        #health-val { color: #2ecc71; }
+        #timer-val { color: #3498db; }
+        #next-color-preview { width: 40px; height: 40px; border-radius: 50%; border: 3px solid white; box-shadow: 0 0 10px rgba(255,255,255,0.3); background-color: #000; }
+
+        #game-area { flex-grow: 1; position: relative; display: flex; justify-content: center; align-items: center; flex-direction: column; }
+        
+        #player {
+            width: 150px; height: 150px; border-radius: 50%; background-color: #000;
+            box-shadow: 0 0 50px rgba(0,0,0,0.5); border: 8px solid rgba(255,255,255,0.8);
+            margin-bottom: 50px; transition: background-color 0.1s;
+        }
+
+        #inputs-wrapper {
+            background: rgba(0,0,0,0.85); padding: 25px; border-radius: 15px;
+            display: flex; gap: 25px; z-index: 10; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        .input-group { display: flex; flex-direction: column; align-items: center; }
+        .channel-label { color: #aaa; font-size: 14px; margin-bottom: 8px; font-weight: bold; }
+
+        .hex-input {
+            width: 70px; height: 70px; font-family: 'Courier New', monospace; font-size: 40px;
+            text-align: center; border: 4px solid #555; background: #222; color: white;
+            border-radius: 12px; text-transform: uppercase; outline: none; caret-color: white;
+        }
+        #input-r { border-color: #e74c3c; color: #ffadad; }
+        #input-g { border-color: #2ecc71; color: #adffad; }
+        #input-b { border-color: #3498db; color: #add8ff; }
+        .hex-input:focus { background: #333; transform: scale(1.1); box-shadow: 0 0 15px rgba(255,255,255,0.2); }
+
+        #feedback-msg {
+            position: absolute; top: 20px; background: rgba(0,0,0,0.8); color: white;
+            padding: 15px 25px; border-radius: 10px; font-size: 16px; text-align: center;
+            pointer-events: none; opacity: 0; transition: opacity 0.3s; line-height: 1.6; z-index: 15; border: 1px solid #555;
+        }
+
+        #game-over-screen {
+            position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.95);
+            color: white; display: none; flex-direction: column; justify-content: center;
+            align-items: center; z-index: 20; text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="intro-screen">
+        <h1 class="game-title pixel-font">RGB HEX<br>MASTER</h1>
+        <p class="game-subtitle pixel-font">One Digit Edition</p>
+        
+        <div>
+            <button class="pixel-btn" onclick="playButtonClick()">PLAY</button>
+            <button class="pixel-btn btn-blue" onclick="showLeaderboard()">LEADERBOARD</button>
+        </div>
+    </div>
+
+    <div id="leaderboard-screen">
+        <h2 class="pixel-font" style="color: #f1c40f; text-shadow: 3px 3px #000; margin-bottom: 30px;">HALL OF FAME</h2>
+        
+        <div class="leaderboard-container">
+            <table class="retro-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>ČAS</th>
+                        <th>DATUM</th>
+                    </tr>
+                </thead>
+                <tbody id="leaderboard-body">
+                    </tbody>
+            </table>
+        </div>
+        
+        <button class="pixel-btn btn-red" onclick="closeLeaderboard()" style="margin-top: 30px;">ZAVŘÍT</button>
+    </div>
+
+    <div id="game-container">
+        <div id="top-bar">
+            <div class="info-box">
+                <span class="label">Zdraví</span>
+                <span class="value" id="health-val">100%</span>
+            </div>
+            <div class="info-box">
+                <span class="label">Přežití</span>
+                <span class="value" id="total-time">0.0s</span>
+            </div>
+            <div class="info-box">
+                <span class="label">Příští barva</span>
+                <div id="next-color-preview"></div>
+            </div>
+            <div class="info-box">
+                <span class="label">Změna za</span>
+                <span class="value" id="timer-val">0.0</span>
+            </div>
+        </div>
+
+        <div id="game-area">
+            <div id="feedback-msg"></div>
+            <div id="player"></div>
+            <div id="inputs-wrapper">
+                <div class="input-group">
+                    <span class="channel-label" style="color:#e74c3c">RED</span>
+                    <input type="text" id="input-r" class="hex-input" maxlength="1" placeholder="0">
+                </div>
+                <div class="input-group">
+                    <span class="channel-label" style="color:#2ecc71">GREEN</span>
+                    <input type="text" id="input-g" class="hex-input" maxlength="1" placeholder="0">
+                </div>
+                <div class="input-group">
+                    <span class="channel-label" style="color:#3498db">BLUE</span>
+                    <input type="text" id="input-b" class="hex-input" maxlength="1" placeholder="0">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="game-over-screen">
+        <h1 class="pixel-font" style="color: #e74c3c; margin-bottom: 20px; font-size: 30px;">GAME OVER</h1>
+        <p>Byl jsi příliš odlišný.</p>
+        <p>Přežil jsi: <strong id="final-score" style="color: #f1c40f; font-size: 24px;">0s</strong></p>
+        
+        <p id="new-record-msg" style="color: #2ecc71; display: none; font-weight: bold; margin-top: 10px;">NOVÝ OSOBNÍ REKORD!</p>
+
+        <div style="margin-top: 30px;">
+            <button class="pixel-btn restart-btn" onclick="restartGame()">Zkusit znovu</button>
+            <button class="pixel-btn btn-blue" onclick="showLeaderboardFromGame()">Tabulka</button>
+        </div>
+    </div>
+
+    <script>
+        // --- NASTAVENÍ ---
+        const ROUND_TIME = 10;
+        const TARGET_COLORS = [
+            '#FF0000', '#00FF00', '#0000FF', '#FFFF00', '#00FFFF', '#FF00FF', 
+            '#FFFFFF', '#000000', '#808080', '#FFA500', '#800080', '#A52A2A', 
+            '#008000', '#000080', '#800000', '#1abc9c', '#2ecc71', '#3498db', 
+            '#9b59b6', '#34495e', '#f1c40f', '#e67e22', '#e74c3c', '#ecf0f1', 
+            '#95a5a6', '#333333', '#AAAAAA', '#550000', '#005500', '#000055'
+        ];
+
+        // --- PROMĚNNÉ ---
+        let health = 100;
+        let totalTime = 0;
+        let roundTimeLeft = ROUND_TIME;
+        let survivalInterval;
+        let roundInterval;
+        let currentBgColor = '#333333';
+        let targetNextColor = '#000000';
+
+        // --- ELEMENTY ---
+        const body = document.body;
+        const introScreen = document.getElementById('intro-screen');
+        const gameContainer = document.getElementById('game-container');
+        const leaderboardScreen = document.getElementById('leaderboard-screen');
+        const player = document.getElementById('player');
+        const nextColorPreview = document.getElementById('next-color-preview');
+        const inputR = document.getElementById('input-r');
+        const inputG = document.getElementById('input-g');
+        const inputB = document.getElementById('input-b');
+        const healthDisplay = document.getElementById('health-val');
+        const timerDisplay = document.getElementById('timer-val');
+        const totalTimeDisplay = document.getElementById('total-time');
+        const feedbackMsg = document.getElementById('feedback-msg');
+        const gameOverScreen = document.getElementById('game-over-screen');
+        const finalScore = document.getElementById('final-score');
+        const newRecordMsg = document.getElementById('new-record-msg');
+
+        // --- LEADERBOARD LOGIKA ---
+        const LOCAL_STORAGE_KEY = 'rgb_hex_master_scores';
+
+        function getScores() {
+            const scores = localStorage.getItem(LOCAL_STORAGE_KEY);
+            return scores ? JSON.parse(scores) : [];
+        }
+
+        function saveScore(time) {
+            let scores = getScores();
+            const date = new Date().toLocaleDateString('cs-CZ');
+            
+            scores.push({ time: parseFloat(time), date: date });
+            
+            // Seřadit od nejvyššího času po nejnižší (sestupně)
+            scores.sort((a, b) => b.time - a.time);
+            
+            // Nechat jen TOP 10
+            scores = scores.slice(0, 10);
+            
+            localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(scores));
+            
+            // Vrátí true, pokud je tento čas v TOP 10 (pro zobrazení hlášky)
+            return scores.some(s => s.time === parseFloat(time));
+        }
+
+        function renderLeaderboard() {
+            const scores = getScores();
+            const tbody = document.getElementById('leaderboard-body');
+            tbody.innerHTML = '';
+
+            if (scores.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; padding: 20px;">Zatím žádné rekordy</td></tr>';
+                return;
+            }
+
+            scores.forEach((score, index) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${index + 1}.</td>
+                    <td>${score.time.toFixed(1)}s</td>
+                    <td>${score.date}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function showLeaderboard() {
+            renderLeaderboard();
+            leaderboardScreen.style.display = 'flex';
+        }
+
+        function showLeaderboardFromGame() {
+            gameOverScreen.style.display = 'none';
+            gameContainer.style.display = 'none'; // Skrýt hru
+            introScreen.style.display = 'flex';   // Zobrazit intro (pod leaderboardem)
+            renderLeaderboard();
+            leaderboardScreen.style.display = 'flex';
+        }
+
+        function closeLeaderboard() {
+            leaderboardScreen.style.display = 'none';
+        }
+
+        // --- HERNÍ UI LOGIKA ---
+        function playButtonClick() {
+            introScreen.style.display = 'none';
+            gameContainer.style.display = 'flex';
+            startGame();
+        }
+
+        function hexToRgb(hex) {
+            hex = hex.replace(/^#/, '');
+            if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
+            if (hex.length !== 6) return { r: 0, g: 0, b: 0 };
+            const bigint = parseInt(hex, 16);
+            return { r: (bigint >> 16) & 255, g: (bigint >> 8) & 255, b: bigint & 255 };
+        }
+
+        function calculateColorDistance(hex1, hex2) {
+            const c1 = hexToRgb(hex1);
+            const c2 = hexToRgb(hex2);
+            return Math.sqrt(Math.pow(c2.r - c1.r, 2) + Math.pow(c2.g - c1.g, 2) + Math.pow(c2.b - c1.b, 2));
+        }
+
+        function getCurrentPlayerHex() {
+            let r = inputR.value || "0";
+            let g = inputG.value || "0";
+            let b = inputB.value || "0";
+            return `#${r}${r}${g}${g}${b}${b}`;
+        }
+
+        function updatePlayerColor() {
+            const hex = getCurrentPlayerHex();
+            if (/^#[0-9A-F]{6}$/i.test(hex)) player.style.backgroundColor = hex;
+        }
+
+        [inputR, inputG, inputB].forEach(input => {
+            input.addEventListener('input', () => {
+                updatePlayerColor();
+                if (input.value.length === 1) {
+                    if (input === inputR) inputG.focus();
+                    else if (input === inputG) inputB.focus();
+                }
+            });
+            input.addEventListener('keydown', (e) => {
+                if (e.key === "Backspace" && input.value.length === 0) {
+                    if (input === inputG) { e.preventDefault(); inputR.focus(); }
+                    else if (input === inputB) { e.preventDefault(); inputG.focus(); }
+                }
+            });
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey || e.altKey || e.metaKey) return;
+            // Pokud je otevřený leaderboard, Escape ho zavře
+            if (e.key === "Escape" && leaderboardScreen.style.display === 'flex') {
+                closeLeaderboard();
+                return;
+            }
+
+            const key = e.key.toLowerCase();
+            const focusInput = (input) => { e.preventDefault(); input.focus(); input.select(); };
+            
+            if (gameContainer.style.display === 'flex') {
+                if (key === 'arrowright') {
+                    if (document.activeElement === inputR) focusInput(inputG);
+                    else if (document.activeElement === inputG) focusInput(inputB);
+                    else if (document.activeElement === inputB) focusInput(inputR);
+                }
+                else if (key === 'arrowleft') {
+                    if (document.activeElement === inputB) focusInput(inputG);
+                    else if (document.activeElement === inputG) focusInput(inputR);
+                    else if (document.activeElement === inputR) focusInput(inputB);
+                }
+            }
+        });
+
+        function startGame() {
+            health = 100;
+            totalTime = 0;
+            roundTimeLeft = ROUND_TIME;
+            updateHealthUI();
+            gameOverScreen.style.display = 'none';
+            newRecordMsg.style.display = 'none';
+            [inputR, inputG, inputB].forEach(i => { i.disabled = false; i.value = ''; });
+            currentBgColor = TARGET_COLORS[Math.floor(Math.random() * TARGET_COLORS.length)];
+            targetNextColor = (() => {
+                let c; do { c = TARGET_COLORS[Math.floor(Math.random() * TARGET_COLORS.length)]; } while (c === currentBgColor); return c;
+            })();
+            body.style.backgroundColor = currentBgColor;
+            updatePlayerColor();
+            nextColorPreview.style.backgroundColor = targetNextColor;
+            startTimers();
+            inputR.focus();
+        }
+
+        function startTimers() {
+            clearInterval(survivalInterval);
+            clearInterval(roundInterval);
+            survivalInterval = setInterval(() => {
+                totalTime += 0.1;
+                totalTimeDisplay.innerText = totalTime.toFixed(1) + "s";
+            }, 100);
+            roundInterval = setInterval(() => {
+                roundTimeLeft -= 0.1;
+                timerDisplay.innerText = Math.max(0, roundTimeLeft).toFixed(1);
+                if (roundTimeLeft <= 0) evaluateRound();
+            }, 100);
+        }
+
+        function evaluateRound() {
+            body.style.backgroundColor = targetNextColor;
+            const playerHex = getCurrentPlayerHex();
+            const distance = calculateColorDistance(targetNextColor, playerHex);
+            let damage = Math.floor(distance / 4);
+            if (damage < 5) damage = 0;
+
+            feedbackMsg.innerHTML = `CÍL: <strong>${targetNextColor}</strong><br>TY: <strong>${playerHex}</strong><br>ODCHYLKA: ${Math.round(distance)}<br><span style="color: #ff4757; font-weight: bold; font-size: 1.2em">-${damage} HP</span>`;
+            feedbackMsg.style.opacity = 1;
+            setTimeout(() => { feedbackMsg.style.opacity = 0; }, 5000);
+
+            if (damage > 0) takeDamage(damage);
+
+            if (health > 0) {
+                currentBgColor = targetNextColor;
+                [inputR, inputG, inputB].forEach(i => i.value = '');
+                updatePlayerColor();
+                targetNextColor = (() => {
+                    let c; do { c = TARGET_COLORS[Math.floor(Math.random() * TARGET_COLORS.length)]; } while (c === currentBgColor); return c;
+                })();
+                nextColorPreview.style.backgroundColor = targetNextColor;
+                roundTimeLeft = ROUND_TIME;
+                inputR.focus();
+            }
+        }
+
+        function takeDamage(amount) {
+            health -= amount;
+            if (health < 0) health = 0;
+            updateHealthUI();
+            body.classList.remove('damage-effect');
+            void body.offsetWidth; 
+            body.classList.add('damage-effect');
+            if (health <= 0) endGame();
+        }
+
+        function updateHealthUI() {
+            healthDisplay.innerText = health + "%";
+            healthDisplay.style.color = (health > 50) ? '#2ecc71' : (health > 25 ? '#f1c40f' : '#e74c3c');
+        }
+
+        function endGame() {
+            clearInterval(survivalInterval);
+            clearInterval(roundInterval);
+            [inputR, inputG, inputB].forEach(i => i.disabled = true);
+            
+            finalScore.innerText = totalTime.toFixed(1) + "s";
+            
+            // ULOŽENÍ SKÓRE DO LEADERBOARDU
+            const isRecord = saveScore(totalTime.toFixed(1));
+            if (isRecord) {
+                newRecordMsg.style.display = 'block';
+            }
+
+            gameOverScreen.style.display = 'flex';
+        }
+
+        function restartGame() {
+            startGame();
+        }
+    </script>
+</body>
+</html>
