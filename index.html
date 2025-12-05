@@ -3,536 +3,525 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>RGB Hex Master - Leaderboard Edition</title>
+    <title>RGB Hex Master - Manual Control</title>
     <style>
-        /* Import pixelového fontu */
         @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
 
+        :root { --retro-bg: #111; --retro-border: #fff; --retro-shadow: 6px 6px 0px #000; }
         body {
-            margin: 0;
-            overflow: hidden;
-            font-family: 'Segoe UI', monospace;
-            display: flex;
-            flex-direction: column;
-            height: 100vh;
-            background-color: #111;
-            transition: background-color 0.5s ease;
+            margin: 0; overflow: hidden; font-family: 'Press Start 2P', cursive;
+            display: flex; flex-direction: column; height: 100vh;
+            background-color: var(--retro-bg); transition: background-color 0.5s ease;
+            image-rendering: pixelated; user-select: none;
         }
 
-        /* --- OBECNÉ PIXEL STYLY --- */
-        .pixel-font {
-            font-family: 'Press Start 2P', cursive;
-            text-transform: uppercase;
+        .scanlines {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            background-size: 100% 4px, 6px 100%; z-index: 100; pointer-events: none;
         }
 
-        /* Tlačítka */
         .pixel-btn {
-            font-family: 'Press Start 2P', cursive;
-            font-size: 16px;
-            padding: 15px 30px;
-            background: #2ecc71;
-            border: 4px solid #27ae60;
-            color: white;
-            cursor: pointer;
-            box-shadow: 0 6px #1e8449;
-            transition: all 0.1s;
-            text-decoration: none;
-            display: inline-block;
-            margin: 10px;
+            font-family: 'Press Start 2P', cursive; font-size: 14px; padding: 20px 20px;
+            background: #2ecc71; border: 4px solid #fff; color: white; cursor: pointer;
+            box-shadow: var(--retro-shadow); text-transform: uppercase; margin: 10px; display: inline-block;
         }
-        .pixel-btn:hover { top: 2px; box-shadow: 0 4px #1e8449; transform: translateY(2px); }
-        .pixel-btn:active { top: 6px; box-shadow: 0 0 #1e8449; transform: translateY(6px); }
+        .pixel-btn:hover { transform: translate(-2px, -2px); box-shadow: 8px 8px 0px #000; }
+        .pixel-btn:active { transform: translate(4px, 4px); box-shadow: 0px 0px 0px #000; }
+        .btn-blue { background: #3498db; } .btn-red { background: #e74c3c; }
 
-        .btn-blue {
-            background: #3498db;
-            border-color: #2980b9;
-            box-shadow: 0 6px #1a5276;
+        .screen {
+            position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: #111;
+            flex-direction: column; justify-content: center; align-items: center; color: white;
         }
-        .btn-blue:hover { box-shadow: 0 4px #1a5276; }
-        .btn-blue:active { box-shadow: 0 0 #1a5276; }
-
-        .btn-red {
-            background: #e74c3c;
-            border-color: #c0392b;
-            box-shadow: 0 6px #922b21;
-        }
-        .btn-red:hover { box-shadow: 0 4px #922b21; }
-        .btn-red:active { box-shadow: 0 0 #922b21; }
-
-        /* --- ÚVODNÍ OBRAZOVKA --- */
-        #intro-screen {
-            position: absolute; top: 0; left: 0; right: 0; bottom: 0;
-            background: #111;
-            display: flex; flex-direction: column; justify-content: center; align-items: center;
-            z-index: 30; color: white;
-        }
-        .game-title {
-            font-size: 40px; color: #e74c3c;
-            text-shadow: 4px 4px #000, 6px 6px #333;
-            margin-bottom: 20px; text-align: center; line-height: 1.4;
-        }
-        .game-subtitle {
-            font-size: 14px; color: #3498db; margin-bottom: 40px; letter-spacing: 2px;
-        }
-
-        /* --- LEADERBOARD (TABULKA) --- */
+        #intro-screen { display: flex; z-index: 30; }
+        #game-over-screen { display: none; z-index: 50; }
+        
         #leaderboard-screen {
-            display: none;
-            position: absolute; top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(10, 10, 10, 0.98);
-            z-index: 40;
-            flex-direction: column; align-items: center; justify-content: center;
-            color: white;
+            display: none; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(10, 10, 10, 0.95); z-index: 60;
+            flex-direction: column; align-items: center; justify-content: center; color: white;
         }
-
         .leaderboard-container {
-            width: 90%; max-width: 600px;
-            background: #222;
-            border: 4px solid #fff;
-            padding: 20px;
-            box-shadow: 10px 10px 0 #000;
+            width: 85%; max-width: 600px; background: #222; border: 4px solid #fff;
+            padding: 20px; box-shadow: var(--retro-shadow);
         }
+        table.retro-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 10px; }
+        .retro-table th { color: #f1c40f; text-align: left; padding: 15px 10px; border-bottom: 4px solid #555; }
+        .retro-table td { padding: 12px 10px; color: #ccc; border-bottom: 2px dashed #333; }
 
-        table.retro-table {
-            width: 100%;
-            border-collapse: separate;
-            border-spacing: 0;
-            margin-bottom: 20px;
-            font-family: 'Press Start 2P', monospace;
-            font-size: 12px;
-        }
-
-        .retro-table th {
-            color: #f1c40f;
-            text-align: left;
-            padding: 15px 10px;
-            border-bottom: 4px dashed #555;
-        }
-        
-        .retro-table td {
-            padding: 12px 10px;
-            color: #ccc;
-            border-bottom: 1px solid #333;
-        }
-        
-        .retro-table tr:nth-child(1) td { color: #e74c3c; } /* 1. místo červeně */
-        .retro-table tr:nth-child(2) td { color: #e67e22; } /* 2. místo oranžově */
-        .retro-table tr:nth-child(3) td { color: #f1c40f; } /* 3. místo žlutě */
-
-        /* --- HERNÍ UI --- */
         #game-container { display: none; height: 100%; flex-direction: column; }
-        
-        @keyframes damage-flash {
-            0% { box-shadow: inset 0 0 0 0 red; }
-            50% { box-shadow: inset 0 0 100px 50px rgba(255, 0, 0, 0.6); }
-            100% { box-shadow: inset 0 0 0 0 red; }
-        }
-        .damage-effect { animation: damage-flash 0.4s ease-out; }
-
         #top-bar {
-            background: rgba(0, 0, 0, 0.9); color: white; padding: 15px 20px;
-            display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; align-items: center;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.5); z-index: 10;
+            background: #222; color: white; padding: 15px 10px;
+            display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; align-items: start;
+            border-bottom: 4px solid #fff; z-index: 10;
         }
-        .info-box { display: flex; flex-direction: column; align-items: center; }
-        .label { font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; }
-        .value { font-size: 20px; font-weight: bold; }
-        #health-val { color: #2ecc71; }
-        #timer-val { color: #3498db; }
-        #next-color-preview { width: 40px; height: 40px; border-radius: 50%; border: 3px solid white; box-shadow: 0 0 10px rgba(255,255,255,0.3); background-color: #000; }
-
-        #game-area { flex-grow: 1; position: relative; display: flex; justify-content: center; align-items: center; flex-direction: column; }
+        .info-box { display: flex; flex-direction: column; align-items: center; text-align: center;}
+        .label { font-size: 8px; color: #aaa; margin-bottom: 8px; text-transform: uppercase; }
+        .value { font-size: 14px; }
+        #next-color-preview { width: 30px; height: 30px; border: 4px solid #fff; background: #000; }
         
+        #game-area { flex-grow: 1; position: relative; display: flex; justify-content: center; align-items: center; flex-direction: column; }
         #player {
-            width: 150px; height: 150px; border-radius: 50%; background-color: #000;
-            box-shadow: 0 0 50px rgba(0,0,0,0.5); border: 8px solid rgba(255,255,255,0.8);
-            margin-bottom: 50px; transition: background-color 0.1s;
+            width: 140px; height: 140px; background: #000; border: 8px solid #fff;
+            margin-bottom: 40px; transition: background-color 0.1s; position: relative;
         }
-
         #inputs-wrapper {
-            background: rgba(0,0,0,0.85); padding: 25px; border-radius: 15px;
-            display: flex; gap: 25px; z-index: 10; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            background: #222; padding: 20px; border: 4px solid #555;
+            box-shadow: var(--retro-shadow); display: flex; gap: 15px; z-index: 10;
         }
         .input-group { display: flex; flex-direction: column; align-items: center; }
-        .channel-label { color: #aaa; font-size: 14px; margin-bottom: 8px; font-weight: bold; }
-
         .hex-input {
-            width: 70px; height: 70px; font-family: 'Courier New', monospace; font-size: 40px;
-            text-align: center; border: 4px solid #555; background: #222; color: white;
-            border-radius: 12px; text-transform: uppercase; outline: none; caret-color: white;
+            width: 50px; height: 60px; font-family: 'Press Start 2P', cursive; font-size: 24px;
+            text-align: center; border: 4px solid #fff; background: #000; color: white; outline: none;
+            caret-color: transparent; 
         }
-        #input-r { border-color: #e74c3c; color: #ffadad; }
-        #input-g { border-color: #2ecc71; color: #adffad; }
-        #input-b { border-color: #3498db; color: #add8ff; }
-        .hex-input:focus { background: #333; transform: scale(1.1); box-shadow: 0 0 15px rgba(255,255,255,0.2); }
-
+        .hex-input:focus { transform: scale(1.1); }
+        #input-r:focus { border-color: #e74c3c; box-shadow: 0 0 15px #e74c3c; } 
+        #input-g:focus { border-color: #2ecc71; box-shadow: 0 0 15px #2ecc71; } 
+        #input-b:focus { border-color: #3498db; box-shadow: 0 0 15px #3498db; }
+        
         #feedback-msg {
-            position: absolute; top: 20px; background: rgba(0,0,0,0.8); color: white;
-            padding: 15px 25px; border-radius: 10px; font-size: 16px; text-align: center;
-            pointer-events: none; opacity: 0; transition: opacity 0.3s; line-height: 1.6; z-index: 15; border: 1px solid #555;
+            position: absolute; top: 10px; background: #000; color: white;
+            padding: 15px; border: 4px solid white; font-size: 12px; pointer-events: none; opacity: 0; transition: opacity 0.2s; z-index: 15;
+        }
+        
+        #name-input {
+            font-family: 'Press Start 2P'; font-size: 16px; padding: 10px;
+            text-transform: uppercase; text-align: center; margin-bottom: 20px;
+            background: #000; color: #f1c40f; border: 4px solid #fff; width: 150px;
         }
 
-        #game-over-screen {
-            position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.95);
-            color: white; display: none; flex-direction: column; justify-content: center;
-            align-items: center; z-index: 20; text-align: center;
+        .damage-effect { animation: shake 0.5s; box-shadow: inset 0 0 100px rgba(255, 0, 0, 0.5); }
+        @keyframes shake { 
+            0%, 100% { transform: translate(0,0); } 
+            25% { transform: translate(-5px, 0); } 
+            75% { transform: translate(5px, 0); } 
         }
+
+        #mute-btn {
+            position: fixed; bottom: 20px; right: 20px;
+            width: 50px; height: 50px;
+            background: #333; border: 4px solid #fff; color: white;
+            display: flex; justify-content: center; align-items: center;
+            cursor: pointer; font-size: 24px; z-index: 100;
+            box-shadow: var(--retro-shadow);
+        }
+        #mute-btn:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #000; }
+        
+        #start-hint {
+            position: absolute; bottom: 80px; width: 100%; text-align: center;
+            font-size: 10px; color: #555; animation: blink 1s infinite;
+        }
+        @keyframes blink { 50% { opacity: 0; } }
     </style>
 </head>
 <body>
+    <div class="scanlines"></div>
 
-    <div id="intro-screen">
-        <h1 class="game-title pixel-font">RGB HEX<br>MASTER</h1>
-        <p class="game-subtitle pixel-font">One Digit Edition</p>
-        
+    <div id="mute-btn" onclick="toggleMute()">🔇</div>
+
+    <div id="intro-screen" class="screen">
+        <h1 class="game-title" style="font-size: 40px; color: #e74c3c; text-shadow: 6px 6px 0 #000;">RGB HEX<br>MASTER</h1>
+        <p style="color: #3498db; margin-bottom: 30px; letter-spacing: 2px; font-size: 12px;">ONLINE EDITION</p>
+        <p style="font-size: 10px; margin-bottom: 10px;">ENTER YOUR TAG</p>
+        <input type="text" id="name-input" maxlength="3" placeholder="AAA">
         <div>
             <button class="pixel-btn" onclick="playButtonClick()">PLAY</button>
             <button class="pixel-btn btn-blue" onclick="showLeaderboard()">LEADERBOARD</button>
         </div>
+        <div id="start-hint">CLICK ANYWHERE TO ENABLE AUDIO</div>
     </div>
 
     <div id="leaderboard-screen">
-        <h2 class="pixel-font" style="color: #f1c40f; text-shadow: 3px 3px #000; margin-bottom: 30px;">HALL OF FAME</h2>
-        
+        <h2 style="color: #f1c40f; text-shadow: 4px 4px 0 #000; margin-bottom: 30px;">GLOBAL RANKING</h2>
         <div class="leaderboard-container">
             <table class="retro-table">
-                <thead>
-                    <tr>
-                        <th>#</th>
-                        <th>ČAS</th>
-                        <th>DATUM</th>
-                    </tr>
-                </thead>
-                <tbody id="leaderboard-body">
-                    </tbody>
+                <thead><tr><th>RANK</th><th>TAG</th><th>TIME</th><th>DATE</th></tr></thead>
+                <tbody id="leaderboard-body"><tr><td colspan="4">LOADING...</td></tr></tbody>
             </table>
         </div>
-        
-        <button class="pixel-btn btn-red" onclick="closeLeaderboard()" style="margin-top: 30px;">ZAVŘÍT</button>
+        <button class="pixel-btn btn-red" onclick="closeLeaderboard()" style="margin-top: 30px;">EXIT</button>
     </div>
 
     <div id="game-container">
         <div id="top-bar">
-            <div class="info-box">
-                <span class="label">Zdraví</span>
-                <span class="value" id="health-val">100%</span>
-            </div>
-            <div class="info-box">
-                <span class="label">Přežití</span>
-                <span class="value" id="total-time">0.0s</span>
-            </div>
-            <div class="info-box">
-                <span class="label">Příští barva</span>
-                <div id="next-color-preview"></div>
-            </div>
-            <div class="info-box">
-                <span class="label">Změna za</span>
-                <span class="value" id="timer-val">0.0</span>
-            </div>
+            <div class="info-box"><span class="label">HP</span><span class="value" id="health-val" style="color:#2ecc71">100%</span></div>
+            <div class="info-box"><span class="label">TIME</span><span class="value" id="total-time">0.0</span></div>
+            <div class="info-box"><span class="label">NEXT</span><div id="next-color-preview"></div></div>
+            <div class="info-box"><span class="label">TICK</span><span class="value" id="timer-val" style="color:#e74c3c">0.0</span></div>
         </div>
-
         <div id="game-area">
             <div id="feedback-msg"></div>
             <div id="player"></div>
             <div id="inputs-wrapper">
-                <div class="input-group">
-                    <span class="channel-label" style="color:#e74c3c">RED</span>
-                    <input type="text" id="input-r" class="hex-input" maxlength="1" placeholder="0">
-                </div>
-                <div class="input-group">
-                    <span class="channel-label" style="color:#2ecc71">GREEN</span>
-                    <input type="text" id="input-g" class="hex-input" maxlength="1" placeholder="0">
-                </div>
-                <div class="input-group">
-                    <span class="channel-label" style="color:#3498db">BLUE</span>
-                    <input type="text" id="input-b" class="hex-input" maxlength="1" placeholder="0">
-                </div>
+                <div class="input-group"><span class="label" style="color:#e74c3c">R</span><input id="input-r" class="hex-input" maxlength="1"></div>
+                <div class="input-group"><span class="label" style="color:#2ecc71">G</span><input id="input-g" class="hex-input" maxlength="1"></div>
+                <div class="input-group"><span class="label" style="color:#3498db">B</span><input id="input-b" class="hex-input" maxlength="1"></div>
             </div>
         </div>
     </div>
 
-    <div id="game-over-screen">
-        <h1 class="pixel-font" style="color: #e74c3c; margin-bottom: 20px; font-size: 30px;">GAME OVER</h1>
-        <p>Byl jsi příliš odlišný.</p>
-        <p>Přežil jsi: <strong id="final-score" style="color: #f1c40f; font-size: 24px;">0s</strong></p>
-        
-        <p id="new-record-msg" style="color: #2ecc71; display: none; font-weight: bold; margin-top: 10px;">NOVÝ OSOBNÍ REKORD!</p>
-
-        <div style="margin-top: 30px;">
-            <button class="pixel-btn restart-btn" onclick="restartGame()">Zkusit znovu</button>
-            <button class="pixel-btn btn-blue" onclick="showLeaderboardFromGame()">Tabulka</button>
+    <div id="game-over-screen" class="screen">
+        <h1 style="color: #e74c3c; margin-bottom: 20px; font-size: 30px; text-shadow: 4px 4px 0 #000;">GAME OVER</h1>
+        <p>SURVIVED: <strong id="final-score" style="color: #f1c40f;">0s</strong></p>
+        <p id="new-record-msg" style="color: #2ecc71; display: none; margin-top: 15px; border: 2px dashed #2ecc71; padding: 10px;">NEW RECORD!</p>
+        <p id="saving-msg" style="color: #3498db; margin-top: 15px; font-size: 10px;">CHECKING SCORE...</p>
+        <div style="margin-top: 40px;">
+            <button class="pixel-btn" onclick="restartGame()">RETRY</button>
+            <button class="pixel-btn btn-blue" onclick="showLeaderboardFromGame()">LEADERBOARD</button>
         </div>
     </div>
 
-    <script>
-        // --- NASTAVENÍ ---
-        const ROUND_TIME = 10;
-        const TARGET_COLORS = [
-            '#FF0000', '#00FF00', '#0000FF', '#FFFF00', '#00FFFF', '#FF00FF', 
-            '#FFFFFF', '#000000', '#808080', '#FFA500', '#800080', '#A52A2A', 
-            '#008000', '#000080', '#800000', '#1abc9c', '#2ecc71', '#3498db', 
-            '#9b59b6', '#34495e', '#f1c40f', '#e67e22', '#e74c3c', '#ecf0f1', 
-            '#95a5a6', '#333333', '#AAAAAA', '#550000', '#005500', '#000055'
-        ];
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase, ref, query, orderByChild, limitToLast, get, child, set } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
 
-        // --- PROMĚNNÉ ---
+        // ====================================================================
+        // --- ZDE MUSÍŠ VLOŽIT SVOJE ÚDAJE Z FIREBASE KONZOLE ---
+        // ====================================================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyCqK1zvvrN4FH7DEZrbNLs9S_90oqN94pg",
+              authDomain: "rgb-hex-master.firebaseapp.com",
+              databaseURL: "https://rgb-hex-master-default-rtdb.firebaseio.com",
+              projectId: "rgb-hex-master",
+              storageBucket: "rgb-hex-master.firebasestorage.app",
+              messagingSenderId: "769006710792",
+              appId: "1:769006710792:web:b46e793dad670b7de2a1bd",
+              measurementId: "G-CTRPJRRV5Q"
+        };
+        // ====================================================================
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+        const SCORES_REF = ref(db, 'highscores');
+
+        const ROUND_TIME = 10;
+        const TARGET_COLORS = ['#FF0000', '#00FF00', '#0000FF', '#FFFF00', '#00FFFF', '#FF00FF', '#FFFFFF', '#000000', '#808080', '#FFA500', '#800080', '#A52A2A', '#008000', '#000080', '#800000', '#1abc9c', '#2ecc71', '#3498db', '#9b59b6', '#34495e', '#f1c40f', '#e67e22', '#e74c3c', '#ecf0f1', '#95a5a6', '#333333', '#AAAAAA', '#550000', '#005500', '#000055'];
+
         let health = 100;
         let totalTime = 0;
         let roundTimeLeft = ROUND_TIME;
-        let survivalInterval;
-        let roundInterval;
+        let survivalInterval, roundInterval;
         let currentBgColor = '#333333';
         let targetNextColor = '#000000';
+        let playerName = "AAA";
+        let isMuted = true;
+        let musicStarted = false;
 
-        // --- ELEMENTY ---
         const body = document.body;
         const introScreen = document.getElementById('intro-screen');
         const gameContainer = document.getElementById('game-container');
         const leaderboardScreen = document.getElementById('leaderboard-screen');
+        const gameOverScreen = document.getElementById('game-over-screen');
         const player = document.getElementById('player');
         const nextColorPreview = document.getElementById('next-color-preview');
-        const inputR = document.getElementById('input-r');
-        const inputG = document.getElementById('input-g');
-        const inputB = document.getElementById('input-b');
+        const inputs = [document.getElementById('input-r'), document.getElementById('input-g'), document.getElementById('input-b')];
         const healthDisplay = document.getElementById('health-val');
         const timerDisplay = document.getElementById('timer-val');
         const totalTimeDisplay = document.getElementById('total-time');
         const feedbackMsg = document.getElementById('feedback-msg');
-        const gameOverScreen = document.getElementById('game-over-screen');
         const finalScore = document.getElementById('final-score');
-        const newRecordMsg = document.getElementById('new-record-msg');
+        const savingMsg = document.getElementById('saving-msg');
+        const nameInput = document.getElementById('name-input');
+        const tbody = document.getElementById('leaderboard-body');
+        const muteBtn = document.getElementById('mute-btn');
+        const startHint = document.getElementById('start-hint');
 
-        // --- LEADERBOARD LOGIKA ---
-        const LOCAL_STORAGE_KEY = 'rgb_hex_master_scores';
+        // --- AUDIO ENGINE ---
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        let audioCtx;
+        let musicTimer;
+        let musicNoteIndex = 0;
+        
+        const bassLine = [
+            110, 110, 0, 110,  130.8, 0, 110, 0, 
+            98, 98, 0, 98,    123.5, 0, 98, 0,   
+            87.3, 87.3, 0, 87.3, 110, 0, 87.3, 0, 
+            130.8, 130.8, 0, 130.8, 146.8, 0, 164.8, 0 
+        ];
 
-        function getScores() {
-            const scores = localStorage.getItem(LOCAL_STORAGE_KEY);
-            return scores ? JSON.parse(scores) : [];
-        }
-
-        function saveScore(time) {
-            let scores = getScores();
-            const date = new Date().toLocaleDateString('cs-CZ');
+        function initAudio() {
+            if (musicStarted) return;
+            audioCtx = new AudioContext();
+            isMuted = false;
+            musicStarted = true;
+            muteBtn.innerText = "🔊";
+            startHint.style.display = 'none';
             
-            scores.push({ time: parseFloat(time), date: date });
-            
-            // Seřadit od nejvyššího času po nejnižší (sestupně)
-            scores.sort((a, b) => b.time - a.time);
-            
-            // Nechat jen TOP 10
-            scores = scores.slice(0, 10);
-            
-            localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(scores));
-            
-            // Vrátí true, pokud je tento čas v TOP 10 (pro zobrazení hlášky)
-            return scores.some(s => s.time === parseFloat(time));
+            let noteDuration = 0.2; 
+            let nextNoteTime = audioCtx.currentTime;
+
+            musicTimer = setInterval(() => {
+                if(isMuted) return;
+                while (nextNoteTime < audioCtx.currentTime + 0.1) {
+                    playMusicNote(bassLine[musicNoteIndex], nextNoteTime, 0.15);
+                    nextNoteTime += noteDuration;
+                    musicNoteIndex = (musicNoteIndex + 1) % bassLine.length;
+                }
+            }, 50);
         }
 
-        function renderLeaderboard() {
-            const scores = getScores();
-            const tbody = document.getElementById('leaderboard-body');
-            tbody.innerHTML = '';
+        document.addEventListener('click', () => { if(!musicStarted) initAudio(); }, { once: true });
+        document.addEventListener('keydown', () => { if(!musicStarted) initAudio(); }, { once: true });
 
-            if (scores.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; padding: 20px;">Zatím žádné rekordy</td></tr>';
-                return;
-            }
-
-            scores.forEach((score, index) => {
-                const tr = document.createElement('tr');
-                tr.innerHTML = `
-                    <td>${index + 1}.</td>
-                    <td>${score.time.toFixed(1)}s</td>
-                    <td>${score.date}</td>
-                `;
-                tbody.appendChild(tr);
-            });
+        function playMusicNote(freq, time, duration) {
+            if (freq <= 0) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'square';
+            osc.frequency.value = freq;
+            gain.gain.setValueAtTime(0.1, time);
+            gain.gain.exponentialRampToValueAtTime(0.01, time + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(time);
+            osc.stop(time + duration);
         }
 
-        function showLeaderboard() {
-            renderLeaderboard();
-            leaderboardScreen.style.display = 'flex';
+        function playTone(freq, type, duration, vol = 0.1) {
+            if (isMuted || !audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
         }
 
-        function showLeaderboardFromGame() {
-            gameOverScreen.style.display = 'none';
-            gameContainer.style.display = 'none'; // Skrýt hru
-            introScreen.style.display = 'flex';   // Zobrazit intro (pod leaderboardem)
-            renderLeaderboard();
-            leaderboardScreen.style.display = 'flex';
+        function sfxType() { playTone(800, 'square', 0.05, 0.03); }
+        function sfxSuccess() { playTone(1200, 'sine', 0.3, 0.1); setTimeout(() => playTone(1800, 'square', 0.2, 0.1), 100); }
+        function sfxDamage() { 
+            if(isMuted || !audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+            osc.frequency.linearRampToValueAtTime(50, audioCtx.currentTime + 0.3);
+            gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.3);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.3);
+        }
+        function sfxGameOver() {
+            if(isMuted || !audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(10, audioCtx.currentTime + 1.0);
+            gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 1.0);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + 1.0);
         }
 
-        function closeLeaderboard() {
-            leaderboardScreen.style.display = 'none';
-        }
+        window.toggleMute = () => {
+            isMuted = !isMuted;
+            muteBtn.innerText = isMuted ? "🔇" : "🔊";
+            if(!musicStarted && !isMuted) initAudio();
+        };
 
-        // --- HERNÍ UI LOGIKA ---
-        function playButtonClick() {
+        window.playButtonClick = () => {
+            playTone(600, 'square', 0.1);
+            playerName = nameInput.value.toUpperCase().replace(/[.#$/[\]]/g, '') || "UNK";
+            if(playerName.length > 3) playerName = playerName.substring(0,3);
             introScreen.style.display = 'none';
             gameContainer.style.display = 'flex';
             startGame();
+        };
+
+        window.showLeaderboard = async () => {
+            playTone(400, 'square', 0.1);
+            leaderboardScreen.style.display = 'flex';
+            await loadLeaderboard();
+        };
+
+        window.showLeaderboardFromGame = async () => {
+            playTone(400, 'square', 0.1);
+            gameOverScreen.style.display = 'none';
+            introScreen.style.display = 'flex';
+            leaderboardScreen.style.display = 'flex';
+            await loadLeaderboard();
+        };
+
+        window.closeLeaderboard = () => { playTone(300, 'square', 0.1); leaderboardScreen.style.display = 'none'; };
+        window.restartGame = () => { playTone(600, 'square', 0.1); startGame(); };
+
+        async function uploadScore(currentTime) {
+            savingMsg.style.display = 'block';
+            savingMsg.innerText = "CHECKING RECORD...";
+            savingMsg.style.color = "#3498db";
+            const timeFloat = parseFloat(currentTime);
+            const userScoreRef = child(SCORES_REF, playerName);
+            try {
+                const snapshot = await get(userScoreRef);
+                let shouldUpdate = false;
+                let message = "";
+                if (snapshot.exists()) {
+                    const oldData = snapshot.val();
+                    if (timeFloat > oldData.time) { shouldUpdate = true; message = "NEW PERSONAL BEST!"; }
+                    else { message = "NOT A RECORD (BEST: " + oldData.time + "s)"; }
+                } else { shouldUpdate = true; message = "SCORE SAVED!"; }
+
+                if (shouldUpdate) {
+                    await set(userScoreRef, { name: playerName, time: timeFloat, date: new Date().toLocaleDateString('cs-CZ'), timestamp: Date.now() });
+                    savingMsg.innerText = message; savingMsg.style.color = "#2ecc71";
+                    document.getElementById('new-record-msg').style.display = 'block';
+                    sfxSuccess();
+                } else {
+                    savingMsg.innerText = message; savingMsg.style.color = "#f1c40f";
+                }
+            } catch (e) {
+                console.error("Error: ", e); savingMsg.innerText = "ERROR SAVING"; savingMsg.style.color = "#e74c3c";
+            }
+        }
+
+        async function loadLeaderboard() {
+            tbody.innerHTML = '<tr><td colspan="4">CONNECTING...</td></tr>';
+            try {
+                const q = query(SCORES_REF, orderByChild('time'), limitToLast(10));
+                const snapshot = await get(q);
+                if (!snapshot.exists()) { tbody.innerHTML = '<tr><td colspan="4">NO RECORDS YET</td></tr>'; return; }
+                tbody.innerHTML = '';
+                let scoresArray = [];
+                snapshot.forEach((childSnapshot) => { scoresArray.push(childSnapshot.val()); });
+                scoresArray.reverse();
+                let rank = 1;
+                scoresArray.forEach((data) => {
+                    const tr = document.createElement('tr');
+                    let color = '#ccc';
+                    if(rank === 1) color = '#e74c3c'; else if(rank === 2) color = '#e67e22'; else if(rank === 3) color = '#f1c40f';
+                    tr.innerHTML = `<td style="color:${color}">${rank}.</td><td style="color:#fff">${data.name}</td><td>${data.time.toFixed(1)}s</td><td>${data.date}</td>`;
+                    tbody.appendChild(tr); rank++;
+                });
+            } catch (error) { tbody.innerHTML = '<tr><td colspan="4" style="color:#e74c3c">CONNECTION FAILED</td></tr>'; }
         }
 
         function hexToRgb(hex) {
             hex = hex.replace(/^#/, '');
             if (hex.length === 3) hex = hex.split('').map(c => c + c).join('');
-            if (hex.length !== 6) return { r: 0, g: 0, b: 0 };
             const bigint = parseInt(hex, 16);
             return { r: (bigint >> 16) & 255, g: (bigint >> 8) & 255, b: bigint & 255 };
         }
-
         function calculateColorDistance(hex1, hex2) {
-            const c1 = hexToRgb(hex1);
-            const c2 = hexToRgb(hex2);
+            const c1 = hexToRgb(hex1); const c2 = hexToRgb(hex2);
             return Math.sqrt(Math.pow(c2.r - c1.r, 2) + Math.pow(c2.g - c1.g, 2) + Math.pow(c2.b - c1.b, 2));
         }
-
-        function getCurrentPlayerHex() {
-            let r = inputR.value || "0";
-            let g = inputG.value || "0";
-            let b = inputB.value || "0";
-            return `#${r}${r}${g}${g}${b}${b}`;
-        }
-
         function updatePlayerColor() {
-            const hex = getCurrentPlayerHex();
+            let r = inputs[0].value || "0"; let g = inputs[1].value || "0"; let b = inputs[2].value || "0";
+            const hex = `#${r}${r}${g}${g}${b}${b}`;
             if (/^#[0-9A-F]{6}$/i.test(hex)) player.style.backgroundColor = hex;
         }
 
-        [inputR, inputG, inputB].forEach(input => {
-            input.addEventListener('input', () => {
-                updatePlayerColor();
-                if (input.value.length === 1) {
-                    if (input === inputR) inputG.focus();
-                    else if (input === inputG) inputB.focus();
-                }
-            });
+        inputs.forEach((input, idx) => {
             input.addEventListener('keydown', (e) => {
-                if (e.key === "Backspace" && input.value.length === 0) {
-                    if (input === inputG) { e.preventDefault(); inputR.focus(); }
-                    else if (input === inputB) { e.preventDefault(); inputG.focus(); }
+                const key = e.key.toUpperCase();
+                const validKeys = "0123456789ABCDEF";
+
+                // PŘEPISOVÁNÍ BEZ POSUNU (Tady jsem smazal ten automatický skok)
+                if (validKeys.includes(key) && key.length === 1 && !e.ctrlKey) {
+                    e.preventDefault(); 
+                    input.value = key;
+                    sfxType(); 
+                    updatePlayerColor();
+                    // ZDE BYL DŘÍVE SKOK, TEĎ NENÍ. ZŮSTÁVÁ V POLI.
+                    return;
+                }
+                
+                // NAVIGACE
+                if (e.key === "Backspace" && input.value.length === 0 && idx > 0) {
+                    e.preventDefault(); inputs[idx - 1].focus();
+                }
+                if (e.key === "ArrowLeft" && idx > 0) {
+                    e.preventDefault(); inputs[idx - 1].focus(); inputs[idx - 1].select();
+                }
+                if (e.key === "ArrowRight" && idx < 2) {
+                    e.preventDefault(); inputs[idx + 1].focus(); inputs[idx + 1].select();
                 }
             });
-        });
 
-        document.addEventListener('keydown', (e) => {
-            if (e.ctrlKey || e.altKey || e.metaKey) return;
-            // Pokud je otevřený leaderboard, Escape ho zavře
-            if (e.key === "Escape" && leaderboardScreen.style.display === 'flex') {
-                closeLeaderboard();
-                return;
-            }
-
-            const key = e.key.toLowerCase();
-            const focusInput = (input) => { e.preventDefault(); input.focus(); input.select(); };
-            
-            if (gameContainer.style.display === 'flex') {
-                if (key === 'arrowright') {
-                    if (document.activeElement === inputR) focusInput(inputG);
-                    else if (document.activeElement === inputG) focusInput(inputB);
-                    else if (document.activeElement === inputB) focusInput(inputR);
-                }
-                else if (key === 'arrowleft') {
-                    if (document.activeElement === inputB) focusInput(inputG);
-                    else if (document.activeElement === inputG) focusInput(inputR);
-                    else if (document.activeElement === inputR) focusInput(inputB);
-                }
-            }
+            input.addEventListener('input', () => {
+                input.value = input.value.toUpperCase();
+                sfxType();
+                updatePlayerColor();
+                // ANI ZDE NENÍ AUTOMATICKÝ SKOK
+            });
+            input.addEventListener('focus', () => input.select());
         });
 
         function startGame() {
-            health = 100;
-            totalTime = 0;
-            roundTimeLeft = ROUND_TIME;
-            updateHealthUI();
+            health = 100; totalTime = 0; roundTimeLeft = ROUND_TIME;
+            healthDisplay.innerText = "100%"; healthDisplay.style.color = "#2ecc71";
             gameOverScreen.style.display = 'none';
-            newRecordMsg.style.display = 'none';
-            [inputR, inputG, inputB].forEach(i => { i.disabled = false; i.value = ''; });
+            document.getElementById('new-record-msg').style.display = 'none';
+            body.classList.remove('damage-effect');
+            inputs.forEach(i => { i.disabled = false; i.value = ''; });
             currentBgColor = TARGET_COLORS[Math.floor(Math.random() * TARGET_COLORS.length)];
-            targetNextColor = (() => {
-                let c; do { c = TARGET_COLORS[Math.floor(Math.random() * TARGET_COLORS.length)]; } while (c === currentBgColor); return c;
-            })();
+            targetNextColor = getNextColor(currentBgColor);
             body.style.backgroundColor = currentBgColor;
             updatePlayerColor();
             nextColorPreview.style.backgroundColor = targetNextColor;
             startTimers();
-            inputR.focus();
+            inputs[0].focus();
+        }
+
+        function getNextColor(current) {
+            let c; do { c = TARGET_COLORS[Math.floor(Math.random() * TARGET_COLORS.length)]; } while (c === current); return c;
         }
 
         function startTimers() {
-            clearInterval(survivalInterval);
-            clearInterval(roundInterval);
-            survivalInterval = setInterval(() => {
-                totalTime += 0.1;
-                totalTimeDisplay.innerText = totalTime.toFixed(1) + "s";
-            }, 100);
+            clearInterval(survivalInterval); clearInterval(roundInterval);
+            survivalInterval = setInterval(() => { totalTime += 0.1; totalTimeDisplay.innerText = totalTime.toFixed(1); }, 100);
             roundInterval = setInterval(() => {
-                roundTimeLeft -= 0.1;
-                timerDisplay.innerText = Math.max(0, roundTimeLeft).toFixed(1);
+                roundTimeLeft -= 0.1; timerDisplay.innerText = Math.max(0, roundTimeLeft).toFixed(1);
                 if (roundTimeLeft <= 0) evaluateRound();
             }, 100);
         }
 
         function evaluateRound() {
             body.style.backgroundColor = targetNextColor;
-            const playerHex = getCurrentPlayerHex();
+            let r = inputs[0].value || "0"; let g = inputs[1].value || "0"; let b = inputs[2].value || "0";
+            const playerHex = `#${r}${r}${g}${g}${b}${b}`;
             const distance = calculateColorDistance(targetNextColor, playerHex);
-            let damage = Math.floor(distance / 4);
+            
+            let damage = Math.floor(distance / 6); 
             if (damage < 5) damage = 0;
 
-            feedbackMsg.innerHTML = `CÍL: <strong>${targetNextColor}</strong><br>TY: <strong>${playerHex}</strong><br>ODCHYLKA: ${Math.round(distance)}<br><span style="color: #ff4757; font-weight: bold; font-size: 1.2em">-${damage} HP</span>`;
-            feedbackMsg.style.opacity = 1;
-            setTimeout(() => { feedbackMsg.style.opacity = 0; }, 5000);
+            feedbackMsg.innerHTML = `GOAL: ${targetNextColor}<br>YOU: ${playerHex}<br>DIFF: ${Math.round(distance)}<br><span style="color: #ff4757">-${damage} HP</span>`;
+            feedbackMsg.style.opacity = 1; setTimeout(() => { feedbackMsg.style.opacity = 0; }, 4000);
 
-            if (damage > 0) takeDamage(damage);
+            if (damage > 0) {
+                sfxDamage(); 
+                health -= damage; if (health < 0) health = 0;
+                healthDisplay.innerText = health + "%";
+                healthDisplay.style.color = (health > 50) ? '#2ecc71' : (health > 25 ? '#f1c40f' : '#e74c3c');
+                body.classList.remove('damage-effect'); void body.offsetWidth; body.classList.add('damage-effect');
+                if (health <= 0) endGame();
+            } else {
+                sfxSuccess();
+            }
 
             if (health > 0) {
-                currentBgColor = targetNextColor;
-                [inputR, inputG, inputB].forEach(i => i.value = '');
-                updatePlayerColor();
-                targetNextColor = (() => {
-                    let c; do { c = TARGET_COLORS[Math.floor(Math.random() * TARGET_COLORS.length)]; } while (c === currentBgColor); return c;
-                })();
-                nextColorPreview.style.backgroundColor = targetNextColor;
-                roundTimeLeft = ROUND_TIME;
-                inputR.focus();
+                currentBgColor = targetNextColor; inputs.forEach(i => i.value = ''); updatePlayerColor();
+                targetNextColor = getNextColor(currentBgColor); nextColorPreview.style.backgroundColor = targetNextColor;
+                roundTimeLeft = ROUND_TIME; inputs[0].focus();
             }
-        }
-
-        function takeDamage(amount) {
-            health -= amount;
-            if (health < 0) health = 0;
-            updateHealthUI();
-            body.classList.remove('damage-effect');
-            void body.offsetWidth; 
-            body.classList.add('damage-effect');
-            if (health <= 0) endGame();
-        }
-
-        function updateHealthUI() {
-            healthDisplay.innerText = health + "%";
-            healthDisplay.style.color = (health > 50) ? '#2ecc71' : (health > 25 ? '#f1c40f' : '#e74c3c');
         }
 
         function endGame() {
-            clearInterval(survivalInterval);
-            clearInterval(roundInterval);
-            [inputR, inputG, inputB].forEach(i => i.disabled = true);
-            
+            clearInterval(survivalInterval); clearInterval(roundInterval);
+            inputs.forEach(i => i.disabled = true);
             finalScore.innerText = totalTime.toFixed(1) + "s";
-            
-            // ULOŽENÍ SKÓRE DO LEADERBOARDU
-            const isRecord = saveScore(totalTime.toFixed(1));
-            if (isRecord) {
-                newRecordMsg.style.display = 'block';
-            }
-
             gameOverScreen.style.display = 'flex';
-        }
-
-        function restartGame() {
-            startGame();
+            sfxGameOver();
+            uploadScore(totalTime.toFixed(1));
         }
     </script>
 </body>
 </html>
+
